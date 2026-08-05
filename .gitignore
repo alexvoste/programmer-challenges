@@ -1,0 +1,11 @@
+# Binaries & Objects
+*.o
+*.out
+*.exe
+
+# Dependency & Build Directories
+node_modules/
+target/
+.venv/
+__pycache__/
+.DS_Store
