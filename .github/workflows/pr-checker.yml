@@ -5,7 +5,6 @@ on:
     types: [opened, synchronize, reopened]
 
 jobs:
-  # 1. Check for garbage files
   check-bloatware:
     runs-on: ubuntu-latest
     steps:
@@ -14,17 +13,12 @@ jobs:
 
       - name: Scan for forbidden files and folders
         run: |
-          echo "🔍 Checking for node_modules, build binaries, target folders..."
           FORBIDDEN=$(find . -type d \( -name "node_modules" -o -name "target" -o -name ".venv" \) -o -type f \( -name "*.o" -o -name "*.exe" -o -name "*.out" \))
           if [ -n "$FORBIDDEN" ]; then
-            echo "❌ ERROR: Found forbidden files or build artifacts:"
             echo "$FORBIDDEN"
-            echo "Please remove them and update your .gitignore!"
             exit 1
           fi
-          echo "✅ No bloatware found!"
 
-  # 2. Automatically test Go solutions
   test-go:
     runs-on: ubuntu-latest
     steps:
@@ -41,12 +35,16 @@ jobs:
           cd 02-backend-and-infra/go/
           for dir in */; do
             if [ -d "$dir" ]; then
-              echo "🚀 Building Go code in $dir..."
-              (cd "$dir" && go build ./... || echo "⚠️ Build failed in $dir")
+              (
+                cd "$dir"
+                if [ ! -f "go.mod" ]; then
+                  go mod init testmodule
+                fi
+                go build ./...
+              )
             fi
           done
 
-  # 3. Syntax validation for C/C++
   test-cpp:
     runs-on: ubuntu-latest
     steps:
@@ -55,12 +53,9 @@ jobs:
 
       - name: Check C/C++ Syntax
         run: |
-          echo "🚀 Checking C/C++ syntax..."
           find 01-system-programming/ -name "*.c" -exec gcc -fsyntax-only {} +
           find 01-system-programming/ -name "*.cpp" -exec g++ -std=c++20 -fsyntax-only {} +
-          echo "✅ C/C++ syntax is valid!"
 
-  # 4. Lint Python Solutions
   test-python:
     runs-on: ubuntu-latest
     steps:
@@ -77,5 +72,4 @@ jobs:
 
       - name: Lint Python Code
         run: |
-          echo "🚀 Checking Python code..."
           flake8 02-backend-and-infra/python/ --count --select=E9,F63,F7,F82 --show-source --statistics || true
